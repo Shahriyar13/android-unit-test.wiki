@@ -396,3 +396,265 @@ EmailValidator
 ***
 
 
+خب حالا بریم سر
+### اصل مطلب
+
+> حالا دوجا میشه تست نوشت
+> 1. androidTest
+> 1. test
+>
+>
+> که ما در جای دوم ینی
+>
+> test
+> app\src\test\java\{yourPackageName}
+>
+> شروع میکنیم
+>
+
+کلاس های زیر رو برای تست نویسی میسازیم
+
+***
+
+EmailValidatorTest
+
+
+    import junit.framework.TestCase.assertFalse
+    import org.junit.Assert.assertTrue
+    import org.junit.Test
+    
+    /**
+     * Unit tests for the EmailValidator logic.
+     */
+    class EmailValidatorTest {
+    
+        @Test
+        fun emailValidator_CorrectEmailSimple_ReturnsTrue() {
+            assertTrue(EmailValidator.isValidEmail("name@email.com"))
+        }
+    
+        @Test
+        fun emailValidator_CorrectEmailSubDomain_ReturnsTrue() {
+            assertTrue(EmailValidator.isValidEmail("name@email.co.uk"))
+        }
+    
+        @Test
+        fun emailValidator_InvalidEmailNoTld_ReturnsFalse() {
+            assertFalse(EmailValidator.isValidEmail("name@email"))
+        }
+    
+        @Test
+        fun emailValidator_InvalidEmailDoubleDot_ReturnsFalse() {
+            assertFalse(EmailValidator.isValidEmail("name@email..com"))
+        }
+    
+        @Test
+        fun emailValidator_InvalidEmailNoUsername_ReturnsFalse() {
+            assertFalse(EmailValidator.isValidEmail("@email.com"))
+        }
+    
+        @Test
+        fun emailValidator_EmptyString_ReturnsFalse() {
+            assertFalse(EmailValidator.isValidEmail(""))
+        }
+    
+        @Test
+        fun emailValidator_NullEmail_ReturnsFalse() {
+            assertFalse(EmailValidator.isValidEmail(null))
+        }
+    }
+
+با دقت چندبار به محتوی این کلاس نگاه کن که داره چیکار میکنه
+1. کلاس بررسی کننده درستی ایمیل رو نگاه کن یه متد داشت که میگفت این ایمیل درسته یا غلط
+1. حالا اینجارو ببین در متد اول 1 آدرس ایمیل درست داده و میخواد تست کنه که اون متد میگه این آدرس درست هست یا نه
+1. دوباره تو متد دوم یه آدرس ایمیل درست دیگه داده که ظاهرش یکم عجیب تر از قبلی هست و اینجا هم انتظار داره که اون متد بگه این آدرس هم درسته
+1. در 3تا متد بعدی آدرس غلط داده و دقت کنید که منتظره این متد بگه غلطه این آدرس ها
+> 
+> توجه کنید که این تست وقتی ÷اس میشه که مقدار غلط یا فالس برگرده
+> 
+> assertFalse
+>
+> یعنی انتظار داره که بگه فالس
+1. در دو متد بعدی هم اومده آدرس خالی و نال داده و منتظره بگه غلطه نه این که برنامه کرش کنه!!!
+
+
+***
+
+> تست نویسی به همین سادگی بود
+>
+> چندبار نگاهش کنو برو برای یکی از کلاسات بنویس تا قشنگ دستت بیاد
+>
+> دقت کن به نام گذاری کلاس ها و متد ها
+>
+> کلاس ها هم نام با کلاسی که براش تست مینویسیم فقط تهش یه کلمه تست اضافه میکنیم و متد ها هم که نگاه کنید اسم گذاریشونو
+
+
+***
+
+
+حالا برای کلاس ذخیره ساز هم بنویسیم یکم سخت تر
+
+
+***
+
+
+SharedPreferencesHelperTest
+> این یکی به ماکیاتو نیاز داره 
+
+    import android.content.SharedPreferences
+    import android.content.SharedPreferences.Editor
+    import org.hamcrest.CoreMatchers.`is`
+    import org.hamcrest.CoreMatchers.equalTo
+    import org.hamcrest.MatcherAssert.assertThat
+    import org.junit.Before
+    import org.junit.Test
+    import org.junit.runner.RunWith
+    import org.mockito.ArgumentMatchers.*
+    import org.mockito.Mock
+    import org.mockito.Mockito.`when`
+    import org.mockito.junit.MockitoJUnitRunner
+    import java.util.*
+    
+    /**
+     * Unit tests for the {@link SharedPreferencesHelper} that mocks {@link SharedPreferences}.
+     */
+    @RunWith(MockitoJUnitRunner::class)
+    class SharedPreferencesHelperTest {
+    
+        companion object {
+    
+            private const val TEST_NAME = "Test name"
+    
+            private const val TEST_EMAIL = "test@email.com"
+    
+            private val TEST_DATE_OF_BIRTH: Calendar = Calendar.getInstance()
+    
+            private var mSharedPreferenceEntry: SharedPreferenceEntry? = null
+    
+            private var mMockSharedPreferencesHelper: SharedPreferencesHelper? = null
+    
+            private var mMockBrokenSharedPreferencesHelper: SharedPreferencesHelper? = null
+    
+        }
+    
+        @Mock
+        var mMockSharedPreferences: SharedPreferences? = null
+    
+        @Mock
+        var mMockBrokenSharedPreferences: SharedPreferences? = null
+    
+        @Mock
+        var mMockEditor: Editor? = null
+    
+        @Mock
+        var mMockBrokenEditor: Editor? = null
+    
+        @Before
+        fun initMocks() {
+            TEST_DATE_OF_BIRTH.set(1980, 1, 1)
+    
+            // Create SharedPreferenceEntry to persist.
+            mSharedPreferenceEntry = SharedPreferenceEntry(
+                TEST_NAME, TEST_DATE_OF_BIRTH,
+                TEST_EMAIL
+            )
+            // Create a mocked SharedPreferences.
+            mMockSharedPreferencesHelper = createMockSharedPreference()
+            // Create a mocked SharedPreferences that fails at saving data.
+            mMockBrokenSharedPreferencesHelper = createBrokenMockSharedPreference()
+        }
+    
+        @Test
+        fun sharedPreferencesHelper_SaveAndReadPersonalInformation() {
+            // Save the personal information to SharedPreferences
+            val success =
+                mMockSharedPreferencesHelper!!.savePersonalInfo(mSharedPreferenceEntry!!)
+            assertThat(
+                "Checking that SharedPreferenceEntry.save... returns true",
+                success, `is`(true)
+            )
+            // Read personal information from SharedPreferences
+            val (name, dateOfBirth, email) = mMockSharedPreferencesHelper!!.getPersonalInfo()
+            // Make sure both written and retrieved personal information are equal.
+            assertThat(
+                "Checking that SharedPreferenceEntry.name has been persisted and read correctly",
+                mSharedPreferenceEntry!!.name,
+                `is`(equalTo(name))
+            )
+            assertThat(
+                "Checking that SharedPreferenceEntry.dateOfBirth has been persisted and read "
+                        + "correctly",
+                mSharedPreferenceEntry!!.dateOfBirth,
+                `is`(equalTo(dateOfBirth))
+            )
+            assertThat(
+                "Checking that SharedPreferenceEntry.email has been persisted and read "
+                        + "correctly",
+                mSharedPreferenceEntry!!.email,
+                `is`(equalTo(email))
+            )
+        }
+    
+        @Test
+        fun sharedPreferencesHelper_SavePersonalInformationFailed_ReturnsFalse() {
+            // Read personal information from a broken SharedPreferencesHelper
+            val success =
+                mMockBrokenSharedPreferencesHelper!!.savePersonalInfo(mSharedPreferenceEntry!!)
+            assertThat(
+                "Makes sure writing to a broken SharedPreferencesHelper returns false", success,
+                `is`(false)
+            )
+        }
+    
+        /**
+         * Creates a mocked SharedPreferences.
+         */
+        private fun createMockSharedPreference(): SharedPreferencesHelper? {
+            // Mocking reading the SharedPreferences as if mMockSharedPreferences was previously written
+            // correctly.
+            `when`(
+                mMockSharedPreferences!!.getString(
+                    eq(SharedPreferencesHelper.KEY_NAME),
+                    anyString()
+                )
+            )
+                .thenReturn(mSharedPreferenceEntry!!.name)
+            `when`(
+                mMockSharedPreferences!!.getString(
+                    eq(SharedPreferencesHelper.KEY_EMAIL),
+                    anyString()
+                )
+            )
+                .thenReturn(mSharedPreferenceEntry!!.email)
+            `when`(
+                mMockSharedPreferences!!.getLong(
+                    eq(SharedPreferencesHelper.KEY_DOB),
+                    anyLong()
+                )
+            )
+                .thenReturn(mSharedPreferenceEntry!!.dateOfBirth.timeInMillis)
+            // Mocking a successful commit.
+            `when`(mMockEditor!!.commit()).thenReturn(true)
+            // Return the MockEditor when requesting it.
+            `when`(mMockSharedPreferences!!.edit()).thenReturn(mMockEditor)
+            return SharedPreferencesHelper(mMockSharedPreferences!!)
+        }
+    
+        /**
+         * Creates a mocked SharedPreferences that fails when writing.
+         */
+        private fun createBrokenMockSharedPreference(): SharedPreferencesHelper? {
+            // Mocking a commit that fails.
+            `when`(mMockBrokenEditor!!.commit()).thenReturn(false)
+            // Return the broken MockEditor when requesting it.
+            `when`(mMockBrokenSharedPreferences!!.edit()).thenReturn(mMockBrokenEditor)
+            return SharedPreferencesHelper(mMockBrokenSharedPreferences!!)
+        }
+    
+    }
+
+دیگه این طولانی بود حال ندارم بنویسم میدونم که خودت بخونیش میفهمی
+
+`موفق باشید`
+
+میتونید از گیت کلون بگیرید و پروژه رو توی اندروید استدیو ببینید
